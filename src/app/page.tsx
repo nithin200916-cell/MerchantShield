@@ -1,69 +1,30 @@
-import Image from "next/image";
+'use client';
+import { useMemo, useState } from 'react';
 
-export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+type Tab = 'Dashboard' | 'Transactions' | 'Cases' | 'Report' | 'Alerts' | 'Settings';
+type Status = 'Verified' | 'Pending review' | 'Flagged' | 'Unmatched';
+type Tx = { id:string; time:string; amount:number; method:string; reference:string; invoice?:string; status:Status; score:number; reason:string };
+const seed: Tx[] = [
+  {id:'UTR6348821150',time:'10:18 AM',amount:1800,method:'UPI',reference:'priya@upi',invoice:'MS-1041',status:'Verified',score:100,reason:'Exact amount, invoice and time match'},
+  {id:'UTR6348821912',time:'12:42 PM',amount:2400,method:'UPI',reference:'customer@upi',invoice:'MS-1048',status:'Flagged',score:92,reason:'Exact amount and nozzle-sale time match'},
+  {id:'RRN9031147204',time:'02:07 PM',amount:750,method:'Card',reference:'Card ending 4421',invoice:'MS-1056',status:'Pending review',score:74,reason:'Exact amount; receipt reference missing'},
+  {id:'UTR6330118920',time:'04:22 PM',amount:2400,method:'UPI',reference:'unknown@upi',status:'Unmatched',score:0,reason:'No corresponding sale found yet'},
+  {id:'UTR6348822449',time:'05:13 PM',amount:1250,method:'UPI',reference:'rahul@upi',invoice:'MS-1062',status:'Verified',score:98,reason:'Exact amount and payment reference match'}
+];
+const rupees=(n:number)=>`₹${n.toLocaleString('en-IN')}`;
+export default function App(){
+ const [tab,setTab]=useState<Tab>('Dashboard'); const [role,setRole]=useState('Petrol Pump Owner'); const [tx,setTx]=useState(seed); const [note,setNote]=useState(''); const readonly=role==='Bank Viewer';
+ const count=useMemo(()=>({verified:tx.filter(x=>x.status==='Verified').length,pending:tx.filter(x=>x.status==='Pending review'||x.status==='Unmatched').length,flagged:tx.filter(x=>x.status==='Flagged').length}),[tx]);
+ const match=()=>{if(readonly)return;setTx(xs=>xs.map(x=>x.id==='UTR6330118920'?{...x,status:'Pending review',score:65,invoice:'MS-1068',reason:'Possible match: amount and time are close; confirm receipt before linking'}:x));setNote('Auto-match completed. One possible sale needs confirmation.');};
+ const tabs:Tab[]=['Dashboard','Transactions','Cases','Report','Alerts','Settings'];
+ return <main className="app"><aside><div className="brand"><b>✓</b><span><strong>MerchantShield</strong><small>Sale evidence assistant</small></span></div><nav>{tabs.map(x=><button key={x} className={tab===x?'active':''} onClick={()=>setTab(x)}>{x==='Transactions'?'Sales & Transactions':x==='Cases'?'Flagged Cases':x==='Report'?'Evidence Report':x==='Alerts'?'Risk Alerts':x}</button>)}</nav><footer>Demo mode<small>No real bank, police, or customer data is connected.</small></footer></aside><section className="main"><header><div><p className="eyebrow">Genuine sale evidence & compliance</p><h1>{tab==='Transactions'?'Sales & Transactions':tab==='Cases'?'Flagged Cases':tab==='Report'?'Evidence Report':tab==='Alerts'?'Risk Alerts':tab}</h1></div><label>Viewing as<select value={role} onChange={e=>setRole(e.target.value)}><option>Petrol Pump Owner</option><option>Manager</option><option>Bank Viewer</option></select></label></header>{readonly&&<div className="warning">Read-only bank viewer mode is active. Editing and matching are disabled.</div>}{note&&<div className="success">{note}<button onClick={()=>setNote('')}>×</button></div>}{tab==='Dashboard'&&<Dashboard count={count} go={setTab}/>} {tab==='Transactions'&&<Transactions tx={tx} match={match} disabled={readonly}/>} {tab==='Cases'&&<Cases disabled={readonly} note={setNote}/>} {tab==='Report'&&<Report note={setNote}/>} {tab==='Alerts'&&<Alerts go={setTab}/>} {tab==='Settings'&&<Settings disabled={readonly} note={setNote}/>}</section></main>;
 }
+function Dashboard({count,go}:{count:{verified:number;pending:number;flagged:number};go:(x:Tab)=>void}){const cards=[['Today’s total sales','₹48,650','Across 37 fuel sales'],['Verified payments',String(count.verified),'Matched to a recorded sale'],['Needs matching',String(count.pending),'Review before creating evidence'],['Flagged transactions',String(count.flagged),'Requires documented response']];return <><div className="cards">{cards.map(([a,b,c],i)=><article className="card" key={a}><p>{a}</p><h2>{b}</h2><small className={i===3?'redtext':''}>{c}</small></article>)}</div><section className="panel"><div className="head"><div><h2>Payment status breakdown</h2><p>Today’s imported payment records</p></div><button className="primary" onClick={()=>go('Transactions')}>Review transactions</button></div><div className="statuses"><Box label="Verified" value={count.verified} color="green"/><Box label="Pending review" value={count.pending} color="amber"/><Box label="Flagged" value={count.flagged} color="red"/></div></section><section className="notice"><b>How MerchantShield helps</b><p>It organizes invoices, pump records, CCTV timestamps and transaction information into an evidence report for lawful review. It does not release, hide, transfer, or bypass holds on funds.</p></section></>}
+function Box({label,value,color}:{label:string;value:number;color:string}){return <div className={'box '+color}><span>{label}</span><b>{value}</b></div>}
+function Transactions({tx,match,disabled}:{tx:Tx[];match:()=>void;disabled:boolean}){return <section className="panel"><div className="head"><div><h2>Payment matching queue</h2><p>Compare imported bank/UPI records with fuel-sale invoices.</p></div><div className="buttons"><button disabled={disabled}>Import CSV</button><button className="primary" onClick={match} disabled={disabled}>Auto-match payments</button></div></div><div className="scroll"><table><thead><tr><th>Payment reference</th><th>Time</th><th>Amount</th><th>Sale / invoice</th><th>Match</th><th>Status</th></tr></thead><tbody>{tx.map(x=><tr key={x.id}><td><b>{x.id}</b><small>{x.reference} · {x.method}</small></td><td>{x.time}</td><td>{rupees(x.amount)}</td><td>{x.invoice??'—'}<small>{x.reason}</small></td><td><b>{x.score}%</b></td><td><span className={'pill '+x.status.replaceAll(' ','-').toLowerCase()}>{x.status}</span></td></tr>)}</tbody></table></div></section>}
+function Cases({disabled,note}:{disabled:boolean;note:(x:string)=>void}){return <div className="split"><section className="panel"><div className="head"><div><h2>MS-CASE-2026-001</h2><p>Cybercrime-linked payment review · State Bank of India</p></div><span className="pill flagged">Evidence gathering</span></div><div className="details"><div><small>Linked payment</small><b>UTR6348821912 · ₹2,400</b></div><div><small>Matched sale</small><b>MS-1048 · 30L Petrol · Pump 2</b></div><div><small>Evidence collected</small><b>3 items</b></div></div><hr/><h3>Evidence checklist</h3><ul><li>✓ POS invoice MS-1048</li><li>✓ Nozzle and shift record</li><li>✓ CCTV timestamp: Camera 2, 12:40–12:45 PM</li><li>○ Bank notice — add if received</li></ul><button className="primary" disabled={disabled} onClick={()=>note('Evidence item added to the demo audit trail.')}>Add supporting evidence</button></section><section className="audit"><h2>Immutable audit trail</h2><p><b>12:47 PM</b> · Payment linked to case by Demo Owner</p><p><b>12:50 PM</b> · POS invoice attached by Demo Owner</p><p><b>12:54 PM</b> · CCTV reference recorded by Demo Owner</p><small>Entries are append-only in a production system.</small></section></div>}
+function Report({note}:{note:(x:string)=>void}){return <section className="report"><div className="head"><div><p className="eyebrow">MerchantShield verified sale evidence</p><h2>MS-CASE-2026-001</h2><p>Demo Fuel Station · Bengaluru, Karnataka</p></div><button className="primary" onClick={()=>note('Report download is simulated in this demo.')}>Download report</button></div><div className="legal">This report is intended to support lawful investigation and does not determine innocence, liability, or release of funds.</div><Line a="Payment" b="UTR6348821912 · ₹2,400 · UPI · 12:42 PM"/><Line a="Matched fuel sale" b="Invoice MS-1048 · 30L Petrol · Pump 2 · 12:41 PM"/><Line a="Match confidence" b="92% — Exact amount and nozzle-sale time match"/><Line a="Supporting evidence" b="POS invoice, nozzle/shift record, CCTV timestamp"/><div className="hash"><b>Audit integrity reference</b><br/>demo-a19f3e-8c42 · Generated locally for demonstration</div></section>}
+function Line({a,b}:{a:string;b:string}){return <div className="line"><small>{a}</small><b>{b}</b></div>}
+function Alerts({go}:{go:(x:Tab)=>void}){return <section className="panel"><h2>Risk alerts</h2><p>These are prompts for review, not accusations of wrongdoing.</p><Alert title="Unmatched payment detected" text="UTR6330118920 for ₹2,400 has no confirmed fuel sale. Verify the shift report and invoice before creating a case." go={go}/><Alert title="Repeated source pattern" text="Two transactions arrived from the same payment handle today. Confirm they relate to separate sales." go={go}/></section>}
+function Alert({title,text,go}:{title:string;text:string;go:(x:Tab)=>void}){return <article className="alert"><span className="pill pending-review">Review needed</span><div><h3>{title}</h3><p>{text}</p></div><button onClick={()=>go('Transactions')}>Inspect</button></article>}
+function Settings({disabled,note}:{disabled:boolean;note:(x:string)=>void}){return <div className="split"><section className="panel"><h2>Business profile</h2><label>Business name<input defaultValue="Demo Fuel Station" disabled={disabled}/></label><label>GSTIN (optional)<input defaultValue="29ABCDE1234F1Z5" disabled={disabled}/></label><label>High-value review threshold<input defaultValue="10000" disabled={disabled}/></label><button className="primary" disabled={disabled} onClick={()=>note('Demo settings saved.')}>Save settings</button></section><section className="panel reminder"><h2>Safety reminder</h2><p>This demo stores everything in your browser session only. Before handling real cases, use secure authentication, encrypted storage, server-side permissions, expert legal review, and a verified retention policy.</p></section></div>}
